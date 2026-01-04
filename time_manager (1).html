@@ -1,0 +1,175 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>시간 관리 웹</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://cdn.jsdelivr.net/npm/tailwindcss@3.3.2/dist/tailwind.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+body { font-family: 'Inter', sans-serif; background-color:#f1f5f9; }
+.screen { display: none; }
+input, textarea { border: 1px solid #ccc; padding: 5px; width: 100%; border-radius:5px; }
+button { transition: all 0.2s; }
+.nav-button { font-size:1.2rem; padding:16px 24px; font-weight:600; border-radius:12px; box-shadow:0 4px 10px rgba(0,0,0,0.15); }
+h2 { color:#1e3a8a; font-weight:700; }
+
+table { box-shadow:0 4px 12px rgba(0,0,0,0.15); border-collapse:collapse; width:100%; }
+th { background:#1e3a8a; color:white; font-weight:600; padding:10px; text-align:center; }
+td input { background:#f8fafc; padding:6px; border-radius:5px; width:90%; text-align:center; }
+td:first-child { font-weight:600; color:#1e3a8a; }
+
+.todo-item, .study-card { border-radius:8px; padding:10px; margin-bottom:6px; background:white; box-shadow:0 2px 6px rgba(0,0,0,0.1); display:flex; justify-content:space-between; align-items:center; }
+.todo-item.completed, .study-card.completed { background:#dbeafe; text-decoration:line-through; }
+.study-card:hover { transform: translateY(-2px); box-shadow:0 4px 8px rgba(0,0,0,0.15); transition:0.2s; }
+
+.calendar { display:grid; grid-template-columns:repeat(7,1fr); gap:5px; margin-top:10px; }
+.calendar-day { border-radius:6px; padding:6px; min-height:90px; display:flex; flex-direction:column; justify-content:flex-start; background:white; box-shadow:0 1px 3px rgba(0,0,0,0.1); position:relative; }
+.calendar-day strong { margin-bottom:4px; color:#1e3a8a; }
+.calendar-item { font-size:0.8rem; background:#1e3a8a; color:white; padding:2px 4px; border-radius:4px; margin-bottom:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.calendar-item.overflow { background:#1e40af; font-weight:bold; }
+
+input:focus, textarea:focus { outline:none; border-color:#1e3a8a; }
+</style>
+</head>
+<body class="p-5">
+
+<!-- 메인 화면 -->
+<div id="mainPage" class="screen" style="display:block;">
+  <h1 class="text-4xl font-bold text-center mt-8 text-[#1e3a8a]">시간 관리 앱</h1>
+  <div class="flex justify-center mt-12 gap-6 flex-wrap">
+    <button onclick="showScreen('weeklyScreen')" class="nav-button bg-gradient-to-r from-[#1e40af] to-[#1e3a8a] text-white hover:from-[#1e3a8a] hover:to-[#1e40af]">주간 계획표</button>
+    <button onclick="showScreen('monthlyScreen')" class="nav-button bg-gradient-to-r from-[#1e3a8a] to-[#2563eb] text-white hover:from-[#2563eb] hover:to-[#1e3a8a]">월간 계획표</button>
+    <button onclick="showScreen('todoScreen')" class="nav-button bg-gradient-to-r from-[#1e40af] to-[#1d4ed8] text-white hover:from-[#1d4ed8] hover:to-[#1e40af]">To-Do 리스트</button>
+    <button onclick="showScreen('studyScreen')" class="nav-button bg-gradient-to-r from-[#1e3a8a] to-[#1e40af] text-white hover:from-[#1e40af] hover:to-[#1e3a8a]">스터디 플래너</button>
+  </div>
+</div>
+
+<!-- 주간 계획표 -->
+<div id="weeklyScreen" class="screen p-5">
+  <button onclick="showScreen('mainPage')" class="mb-3 bg-gray-400 px-3 py-1 rounded hover:bg-gray-500">← 뒤로가기</button>
+  <h2 class="text-2xl mb-3">주간 계획표</h2>
+  <table id="weeklyTable"></table>
+  <button onclick="saveWeekly()" class="mt-3 bg-[#1e3a8a] text-white px-4 py-2 rounded hover:bg-[#1e40af]">저장</button>
+</div>
+
+<!-- 월간 계획표 -->
+<div id="monthlyScreen" class="screen p-5">
+  <button onclick="showScreen('mainPage')" class="mb-3 bg-gray-400 px-3 py-1 rounded hover:bg-gray-500">← 뒤로가기</button>
+  <h2 class="text-2xl mb-3" id="monthTitle"></h2>
+  <div class="calendar" id="calendar"></div>
+  <div id="monthInputDiv" class="mt-2 hidden">
+    <input type="text" id="monthInput" placeholder="내용 입력" class="p-2 border rounded w-full mb-2">
+    <button onclick="saveMonthlyInput()" class="bg-[#1e3a8a] text-white px-4 py-2 rounded hover:bg-[#1e40af]">저장</button>
+  </div>
+</div>
+
+<!-- To-Do 리스트 -->
+<div id="todoScreen" class="screen p-5">
+  <button onclick="showScreen('mainPage')" class="mb-3 bg-gray-400 px-3 py-1 rounded hover:bg-gray-500">← 뒤로가기</button>
+  <h2 class="text-2xl mb-3">To-Do 리스트</h2>
+  <div class="flex gap-2 mb-3">
+    <input id="todoInput" type="text" placeholder="할 일 입력" class="p-2 border rounded flex-1">
+    <button onclick="addTodo()" class="bg-[#1e3a8a] text-white px-4 py-2 rounded hover:bg-[#1e40af]">추가</button>
+  </div>
+  <input type="date" id="todoDate" class="mb-3 p-2 border rounded w-full">
+  <div id="todoList"></div>
+</div>
+
+<!-- 스터디 플래너 -->
+<div id="studyScreen" class="screen p-5">
+  <button onclick="showScreen('mainPage')" class="mb-3 bg-gray-400 px-3 py-1 rounded hover:bg-gray-500">← 뒤로가기</button>
+  <h2 class="text-2xl mb-3">스터디 플래너</h2>
+  <select id="studySubject" class="p-2 border rounded mb-2 w-full">
+    <option>국어</option>
+    <option>영어</option>
+    <option>수학</option>
+    <option>탐구1</option>
+    <option>탐구2</option>
+  </select>
+  <textarea id="studyContent" placeholder="공부 계획" class="w-full h-24 mb-2 p-2 border rounded"></textarea>
+  <input type="date" id="studyDate" class="mb-2 p-2 border rounded w-full">
+  <button onclick="addStudy()" class="bg-[#1e3a8a] text-white px-4 py-2 rounded hover:bg-[#1e40af] mb-3">추가</button>
+  <div id="studyList" class="flex flex-col"></div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  // 화면 전환
+  window.showScreen = function(screenId){
+    document.querySelectorAll('.screen').forEach(s=>s.style.display='none');
+    document.getElementById(screenId).style.display='block';
+    if(screenId==='weeklyScreen') loadWeekly();
+    if(screenId==='monthlyScreen') loadMonthly();
+    if(screenId==='todoScreen') loadTodo();
+    if(screenId==='studyScreen') loadStudy();
+  }
+
+  // --- 주간 계획표 ---
+  const weeklyTable = document.getElementById('weeklyTable');
+  const times = ["8:00am","9:00am","10:00am","11:00am","12:00pm","1:00pm","2:00pm","3:00pm","4:00pm","5:00pm","6:00pm","7:00pm","8:00pm","9:00pm","10:00pm","11:00pm","12:00am"];
+  const days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  function initWeekly(){
+    const thead = document.createElement('thead');
+    let headerRow = "<tr><th>시간</th>";
+    days.forEach(day => headerRow += `<th>${day}</th>`); headerRow += "</tr>";
+    thead.innerHTML = headerRow; weeklyTable.appendChild(thead);
+    const tbody = document.createElement('tbody');
+    times.forEach(time => {
+      const tr = document.createElement('tr');
+      let row = `<td>${time}</td>`;
+      days.forEach(day => row += `<td><input id="${day}-${time}" type="text" placeholder="내용"></td>`);
+      tr.innerHTML = row; tbody.appendChild(tr);
+    });
+    weeklyTable.appendChild(tbody);
+  }
+  initWeekly();
+  window.saveWeekly = function(){
+    const data = {}; days.forEach(day => { data[day]=[]; times.forEach(time => { const el = document.getElementById(day+'-'+time); data[day].push(el?el.value:''); }); });
+    localStorage.setItem('weeklyData', JSON.stringify(data)); alert('저장 완료!');
+  }
+  function loadWeekly(){ const data=JSON.parse(localStorage.getItem('weeklyData')); if(!data)return; days.forEach(day=>{ times.forEach(time=>{ const el=document.getElementById(day+'-'+time); if(el) el.value=data[day][times.indexOf(time)]||''; }); }); }
+
+  // --- 월간 계획표 ---
+  const today = new Date(); let currentYear=today.getFullYear(); let currentMonth=today.getMonth()+1;
+  document.getElementById('monthTitle').innerText=`${currentYear}년 ${currentMonth}월`;
+  const calendarDiv = document.getElementById('calendar');
+  let monthData = JSON.parse(localStorage.getItem('monthlyData')||'{}');
+  const monthlyInputs = {};
+  function loadMonthly(){
+    calendarDiv.innerHTML=''; const daysInMonth = new Date(currentYear,currentMonth,0).getDate();
+    for(let d=1;d<=daysInMonth;d++){
+      monthlyInputs[d]=monthData[d]||[];
+      const dayDiv=document.createElement('div'); dayDiv.className='calendar-day';
+      dayDiv.innerHTML=`<strong>${d}</strong>`;
+      monthlyInputs[d].slice(0,3).forEach(item=>{ const div=document.createElement('div'); div.className='calendar-item'; div.textContent=item; dayDiv.appendChild(div); });
+      if(monthlyInputs[d].length>3){ const div=document.createElement('div'); div.className='calendar-item overflow'; div.textContent='...'; dayDiv.appendChild(div);}
+      dayDiv.addEventListener('click',()=>showMonthInput(d)); calendarDiv.appendChild(dayDiv);
+    }
+  }
+  function showMonthInput(day){
+    const inputDiv=document.getElementById('monthInputDiv'); inputDiv.classList.remove('hidden');
+    const input=document.getElementById('monthInput'); input.value=monthlyInputs[day].join(", "); input.focus();
+    input.onchange=()=>{ let valArr=input.value.split(",").map(v=>v.trim()).filter(v=>v).slice(0,3); monthlyInputs[day]=valArr; monthData[day]=valArr; localStorage.setItem('monthlyData',JSON.stringify(monthData)); loadMonthly(); };
+  }
+
+  // --- To-Do 리스트 ---
+  function loadTodo(){ const listDiv=document.getElementById('todoList'); listDiv.innerHTML=''; const todos=JSON.parse(localStorage.getItem('todoData')||'[]'); todos.forEach((t,i)=>{ const div=document.createElement('div'); div.className='todo-item'+(t.done?' completed':''); div.innerHTML=`<span>${t.date} - ${t.text}</span><div><input type="checkbox" ${t.done?'checked':''} onchange="toggleTodo(${i},this.checked)"><button onclick="deleteTodo(${i})" class="bg-red-500 text-white px-2 py-0.5 rounded ml-2">삭제</button></div>`; listDiv.appendChild(div); }); }
+  window.addTodo=function(){ const val=document.getElementById('todoInput').value; const date=document.getElementById('todoDate').value; if(!val||!date)return; const todos=JSON.parse(localStorage.getItem('todoData')||'[]'); todos.push({text:val,date:date,done:false}); localStorage.setItem('todoData',JSON.stringify(todos)); document.getElementById('todoInput').value=''; loadTodo(); }
+  window.toggleTodo=function(idx,checked){ const todos=JSON.parse(localStorage.getItem('todoData')||'[]'); todos[idx].done=checked; localStorage.setItem('todoData',JSON.stringify(todos)); loadTodo(); }
+  window.deleteTodo=function(idx){ const todos=JSON.parse(localStorage.getItem('todoData')||'[]'); todos.splice(idx,1); localStorage.setItem('todoData',JSON.stringify(todos)); loadTodo(); }
+
+  // --- 스터디 플래너 ---
+  function loadStudy(){ const div=document.getElementById('studyList'); div.innerHTML=''; const studies=JSON.parse(localStorage.getItem('studyData')||'[]'); const grouped={}; studies.forEach((s,i)=>{ if(!grouped[s.subject]) grouped[s.subject]=[]; grouped[s.subject].push({...s,idx:i}); }); Object.keys(grouped).forEach(sub=>{ const subjectDiv=document.createElement('div'); subjectDiv.innerHTML=`<h3 class="font-semibold mt-2 mb-1">${sub}</h3>`; grouped[sub].forEach(item=>{ const card=document.createElement('div'); card.className='study-card'+(item.done?' completed':''); card.innerHTML=`<span>${item.date} - ${item.content}</span><input type="checkbox" ${item.done?'checked':''} onchange="toggleStudy(${item.idx},this.checked)"><button onclick="deleteStudy(${item.idx})" class="bg-red-500 text-white px-2 py-0.5 rounded ml-2">삭제</button>`; subjectDiv.appendChild(card); }); div.appendChild(subjectDiv); }); }
+  window.addStudy=function(){ const sub=document.getElementById('studySubject').value; const cont=document.getElementById('studyContent').value; const date=document.getElementById('studyDate').value; if(!sub||!cont||!date)return; const studies=JSON.parse(localStorage.getItem('studyData')||'[]'); studies.push({subject:sub,content:cont,date:date,done:false}); localStorage.setItem('studyData',JSON.stringify(studies)); document.getElementById('studyContent').value=''; loadStudy(); }
+  window.toggleStudy=function(idx,checked){ const studies=JSON.parse(localStorage.getItem('studyData')||'[]'); studies[idx].done=checked; localStorage.setItem('studyData',JSON.stringify(studies)); loadStudy(); }
+  window.deleteStudy=function(idx){ const studies=JSON.parse(localStorage.getItem('studyData')||'[]'); studies.splice(idx,1); localStorage.setItem('studyData',JSON.stringify(studies)); loadStudy(); }
+
+  // 초기 화면
+  showScreen('mainPage');
+});
+</script>
+</body>
+</html>
+
